@@ -21,7 +21,14 @@ async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
                     "data": audio_base64,
                     "format": audio_format,
                 },
-                "prompt": "Translate the following Spanish audio into English text.",
+                "prompt": (
+                    "Transcribe the following Spanish audio into English text. "
+                    "IMPORTANT: Preserve all speech disfluencies exactly as they occur: "
+                    "stuttering, word repetitions (e.g., 'the the water'), false starts, "
+                    "filled pauses (um, uh), silent pauses, and self-corrections. "
+                    "Do NOT clean up or normalize the speech. "
+                    "Maintain the natural flow and imperfections of the spoken language."
+                ),
             },
         )
         response.raise_for_status()
