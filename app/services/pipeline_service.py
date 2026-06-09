@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from app.schemas.prediction import (
     ExtractedFeatures,
     PatientInput,
@@ -13,6 +15,8 @@ from app.services.feature_extractor import (
     extract_ttr,
 )
 from app.services.transcription_service import transcribe_audio
+
+logger = logging.getLogger(__name__)
 
 
 async def run_full_pipeline(
@@ -41,6 +45,43 @@ async def run_full_pipeline(
 
     return PipelineResponse(
         text_en=text_en,
+        features=ExtractedFeatures(
+            ttr=ttr,
+            mlu=mlu,
+            pausas=pausas,
+            densidad_semantica=densidad_semantica,
+        ),
+        prediction=prediction_result.prediction,
+        result=prediction_result.result,
+        probability=prediction_result.probability,
+    )
+
+
+async def run_text_pipeline(
+    text_es: str,
+    edad: int,
+    genero_fem: int,
+) -> PipelineResponse:
+    logger.info(f"Procesando texto directo: {text_es[:50]}...")
+    
+    ttr = extract_ttr(text_es)
+    mlu = extract_mlu(text_es)
+    pausas = extract_pausas(text_es)
+    densidad_semantica = extract_densidad_semantica(text_es)
+
+    patient = PatientInput(
+        edad=edad,
+        genero_fem=genero_fem,
+        ttr=ttr,
+        mlu=mlu,
+        pausas=pausas,
+        densidad_semantica=densidad_semantica,
+    )
+
+    prediction_result = await predict_diagnosis(patient)
+
+    return PipelineResponse(
+        text_en=text_es,
         features=ExtractedFeatures(
             ttr=ttr,
             mlu=mlu,

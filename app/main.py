@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import logging
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
@@ -19,13 +21,16 @@ from app.schemas.prediction import (
     PatientInput,
     PipelineRequest,
     PipelineResponse,
+    PipelineTextRequest,
     PredictionResponse,
     TranscribeRequest,
     TranscribeResponse,
 )
 from app.services.diagnosis_service import predict_diagnosis
-from app.services.pipeline_service import run_full_pipeline
+from app.services.pipeline_service import run_full_pipeline, run_text_pipeline
 from app.services.transcription_service import transcribe_audio
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -112,18 +117,60 @@ async def login(payload: AdminLogin, db: AsyncSession = Depends(get_db)) -> Toke
 
 @app.post("/transcribe", response_model=TranscribeResponse)
 async def transcribe(payload: TranscribeRequest) -> TranscribeResponse:
-    text_en = await transcribe_audio(payload.audio_base64, payload.audio_format)
-    return TranscribeResponse(text_en=text_en)
+    try:
+        text_en = await transcribe_audio(payload.audio_base64, payload.audio_format)
+        return TranscribeResponse(text_en=text_en)
+    except httpx.HTTPStatusError as e:
+        logger.error(f"Error de transcripción: {e.response.status_code} - {e.response.text}")
+        raise HTTPException(
+            status_code=400,
+            detail=f"Error al transcribir audio: {e.response.text}",
+        )
+    except Exception as e:
+        logger.error(f"Error inesperado en transcripción: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error interno al transcribir: {str(e)}",
+        )
 
 
 @app.post("/pipeline", response_model=PipelineResponse)
 async def pipeline(payload: PipelineRequest) -> PipelineResponse:
-    return await run_full_pipeline(
-        audio_base64=payload.audio_base64,
-        audio_format=payload.audio_format,
-        edad=payload.edad,
-        genero_fem=payload.genero_fem,
-    )
+    try:
+        return await run_full_pipeline(
+            audio_base64=payload.audio_base64,
+            audio_format=payload.audio_format,
+            edad=payload.edad,
+            genero_fem=payload.genero_fem,
+        )
+    except httpx.HTTPStatusError as e:
+        logger.error(f"Error de transcripción en pipeline: {e.response.status_code} - {e.response.text}")
+        raise HTTPException(
+            status_code=400,
+            detail=f"Error al transcribir audio: {e.response.text}",
+        )
+    except Exception as e:
+        logger.error(f"Error inesperado en pipeline: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error interno: {str(e)}",
+        )
+
+
+@app.post("/pipeline/text", response_model=PipelineResponse)
+async def pipeline_text(payload: PipelineTextRequest) -> PipelineResponse:
+    try:
+        return await run_text_pipeline(
+            text_es=payload.text_es,
+            edad=payload.edad,
+            genero_fem=payload.genero_fem,
+        )
+    except Exception as e:
+        logger.error(f"Error en pipeline de texto: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error interno: {str(e)}",
+        )
 
 
 @app.get("/auth/me")

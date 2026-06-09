@@ -35,6 +35,12 @@ class PipelineRequest(BaseModel):
     genero_fem: int = Field(ge=0, le=1)
 
 
+class PipelineTextRequest(BaseModel):
+    text_es: str = Field(min_length=1, description="Text in Spanish to analyze")
+    edad: int = Field(ge=0, le=120)
+    genero_fem: int = Field(ge=0, le=1)
+
+
 class ExtractedFeatures(BaseModel):
     ttr: float
     mlu: float
