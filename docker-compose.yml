@@ -1,0 +1,16 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cogniscan_backend
+    environment:
+      MODEL_PATH: /app/models/final_model.joblib
+      EMOTION_MODEL_PATH: /app/models/emotion_go28_meta.joblib
+      EMOTION_USE_TRANSLATOR: "false"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./app:/app/app:ro
+      - ./scripts:/app/scripts:ro
+      - ./models:/app/models:ro
