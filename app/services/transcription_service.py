@@ -103,6 +103,15 @@ async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
                     },
                 },
             )
+            
+            if response.status_code != 200:
+                logger.error(f"❌ Error HTTP: {response.status_code}")
+                logger.error(f"❌ Response body: {response.text}")
+                logger.error(f"❌ Response headers: {dict(response.headers)}")
+                logger.error(f"❌ Request headers: Authorization=Bearer ***")
+                logger.error(f"❌ Audio format sent: {audio_format}")
+                logger.error(f"❌ Audio size sent: {len(clean_audio)} chars")
+            
             response.raise_for_status()
             data = response.json()
 
