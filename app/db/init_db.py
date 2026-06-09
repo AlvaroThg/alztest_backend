@@ -21,7 +21,10 @@ async def seed_default_admin() -> None:
             select(AdminUser).where(AdminUser.username == settings.admin_username)
         )
         existing = result.scalar_one_or_none()
-        if not existing:
+        if existing:
+            existing.hashed_password = get_password_hash(settings.admin_password)
+            await session.commit()
+        else:
             admin = AdminUser(
                 username=settings.admin_username,
                 hashed_password=get_password_hash(settings.admin_password),
