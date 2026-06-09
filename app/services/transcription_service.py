@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import logging
 
 import httpx
@@ -12,7 +13,7 @@ logger = logging.getLogger(__name__)
 async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
     settings = get_settings()
 
-    url = f"{settings.openai_base_url}/responses"
+    url = f"{settings.openai_base_url}/audio/transcriptions"
     logger.info(f"🎤 Transcribiendo audio...")
     logger.info(f"📡 URL: {url}")
     logger.info(f"🤖 Modelo: {settings.openai_model}")
@@ -20,19 +21,20 @@ async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
     logger.info(f"🔑 API Key: {'✅ Configurada' if settings.openai_api_key else '❌ NO CONFIGURADA'}")
 
     try:
+        audio_bytes = base64.b64decode(audio_base64)
+        
         async with httpx.AsyncClient(timeout=60.0) as client:
             response = await client.post(
                 url,
                 headers={
                     "Authorization": f"Bearer {settings.openai_api_key}",
-                    "Content-Type": "application/json",
                 },
-                json={
+                files={
+                    "file": (f"audio.{audio_format}", audio_bytes, f"audio/{audio_format}"),
+                },
+                data={
                     "model": settings.openai_model,
-                    "input_audio": {
-                        "data": audio_base64,
-                        "format": audio_format,
-                    },
+                    "language": "es",
                     "prompt": (
                         "Transcribe the following Spanish audio into English text. "
                         "IMPORTANT: Preserve all speech disfluencies exactly as they occur: "
@@ -46,14 +48,7 @@ async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
             response.raise_for_status()
             data = response.json()
 
-        text_parts = []
-        for item in data.get("output", []):
-            if item.get("type") == "message":
-                for content in item.get("content", []):
-                    if content.get("type") == "output_text":
-                        text_parts.append(content["text"])
-
-        transcripcion = " ".join(text_parts) if text_parts else ""
+        transcripcion = data.get("text", "")
         logger.info(f"✅ Transcripción completada: {transcripcion[:100]}...")
         return transcripcion
 
