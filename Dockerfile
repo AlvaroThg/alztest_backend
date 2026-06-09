@@ -4,7 +4,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     MODEL_PATH=/app/models/detect_ai_model.pkl \
-    TEXT_MODEL_PATH=/app/models/detect_ai_text_model.pkl
+    SEMANTIC_MODEL_PATH=/app/models/detect_ai_text_model.pkl
 
 WORKDIR /app
 

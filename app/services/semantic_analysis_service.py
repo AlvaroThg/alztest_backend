@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from app.models.model_loader import load_encoder, load_text_model
-from app.schemas.prediction import DetectAITextResponse
+from app.models.model_loader import load_encoder, load_semantic_model
+from app.schemas.prediction import SemanticResponse
 
 
-async def detect_ai_text(text: str) -> DetectAITextResponse:
-    bundle = load_text_model()
+async def analyze_semantic(text: str) -> SemanticResponse:
+    bundle = load_semantic_model()
     model = bundle["modelo_texto"]
     model_name = bundle["nombre_modelo"]
     cv_auc = bundle["cv_auc"]
@@ -15,12 +15,12 @@ async def detect_ai_text(text: str) -> DetectAITextResponse:
     proba = model.predict_proba(embeddings)[0]
     probability = float(proba[1])
     prediction = 1 if probability >= 0.5 else 0
-    label = "Texto generado por IA" if prediction == 1 else "Texto humano"
+    label = "Riesgo de Deterioro (Analisis Semantico)" if prediction == 1 else "Sin Riesgo (Analisis Semantico)"
 
-    return DetectAITextResponse(
-        is_ai_generated=bool(prediction),
+    return SemanticResponse(
+        semantic_risk=bool(prediction),
         probability=probability,
-        label=label,
+        semantic_label=label,
         model_name=str(model_name),
         cv_auc=float(cv_auc),
     )

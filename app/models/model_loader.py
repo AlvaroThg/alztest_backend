@@ -33,12 +33,12 @@ def get_model_status() -> dict[str, str | bool]:
 
 
 @lru_cache
-def load_text_model() -> dict[str, Any]:
-    model_path = Path(get_settings().text_model_path)
+def load_semantic_model() -> dict[str, Any]:
+    model_path = Path(get_settings().semantic_model_path)
 
     if not model_path.exists():
         raise FileNotFoundError(
-            f"No se encontro el modelo de texto en {model_path}. "
+            f"No se encontro el modelo semantico en {model_path}. "
             f"Coloca el modelo como detect_ai_text_model.pkl o configura la variable de entorno correspondiente."
         )
 
@@ -51,8 +51,8 @@ def load_encoder() -> SentenceTransformer:
     return SentenceTransformer(get_settings().encoder_model_name)
 
 
-def get_text_model_status() -> dict[str, str | bool]:
-    model_path = Path(get_settings().text_model_path)
+def get_semantic_model_status() -> dict[str, str | bool]:
+    model_path = Path(get_settings().semantic_model_path)
 
     return {
         "configured_path": str(model_path),

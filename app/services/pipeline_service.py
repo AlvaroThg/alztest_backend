@@ -7,8 +7,8 @@ from app.schemas.prediction import (
     PatientInput,
     PipelineResponse,
 )
-from app.services.ai_text_detection_service import detect_ai_text
 from app.services.diagnosis_service import predict_diagnosis
+from app.services.semantic_analysis_service import analyze_semantic
 from app.services.feature_extractor import (
     extract_densidad_semantica,
     extract_mlu,
@@ -45,15 +45,15 @@ async def run_full_pipeline(
     prediction_result = await predict_diagnosis(patient)
 
     try:
-        ai_text_result = await detect_ai_text(text_en)
-        ai_text_probability = ai_text_result.probability
-        ai_text_is_generated = ai_text_result.is_ai_generated
-        ai_text_label = ai_text_result.label
+        semantic_result = await analyze_semantic(text_en)
+        semantic_probability = semantic_result.probability
+        semantic_risk = semantic_result.semantic_risk
+        semantic_label = semantic_result.semantic_label
     except Exception:
-        logger.exception("AI text detection failed")
-        ai_text_probability = None
-        ai_text_is_generated = None
-        ai_text_label = None
+        logger.exception("Semantic analysis failed")
+        semantic_probability = None
+        semantic_risk = None
+        semantic_label = None
 
     return PipelineResponse(
         text_en=text_en,
@@ -66,9 +66,9 @@ async def run_full_pipeline(
         prediction=prediction_result.prediction,
         result=prediction_result.result,
         probability=prediction_result.probability,
-        ai_text_probability=ai_text_probability,
-        ai_text_is_generated=ai_text_is_generated,
-        ai_text_label=ai_text_label,
+        semantic_probability=semantic_probability,
+        semantic_risk=semantic_risk,
+        semantic_label=semantic_label,
     )
 
 
@@ -96,15 +96,15 @@ async def run_text_pipeline(
     prediction_result = await predict_diagnosis(patient)
 
     try:
-        ai_text_result = await detect_ai_text(text_es)
-        ai_text_probability = ai_text_result.probability
-        ai_text_is_generated = ai_text_result.is_ai_generated
-        ai_text_label = ai_text_result.label
+        semantic_result = await analyze_semantic(text_es)
+        semantic_probability = semantic_result.probability
+        semantic_risk = semantic_result.semantic_risk
+        semantic_label = semantic_result.semantic_label
     except Exception:
-        logger.exception("AI text detection failed")
-        ai_text_probability = None
-        ai_text_is_generated = None
-        ai_text_label = None
+        logger.exception("Semantic analysis failed")
+        semantic_probability = None
+        semantic_risk = None
+        semantic_label = None
 
     return PipelineResponse(
         text_en=text_es,
@@ -117,7 +117,7 @@ async def run_text_pipeline(
         prediction=prediction_result.prediction,
         result=prediction_result.result,
         probability=prediction_result.probability,
-        ai_text_probability=ai_text_probability,
-        ai_text_is_generated=ai_text_is_generated,
-        ai_text_label=ai_text_label,
+        semantic_probability=semantic_probability,
+        semantic_risk=semantic_risk,
+        semantic_label=semantic_label,
     )

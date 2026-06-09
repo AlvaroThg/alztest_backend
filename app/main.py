@@ -24,20 +24,20 @@ from app.auth.schemas import AdminLogin, Token
 from app.db.init_db import init_db
 from app.db.models import AdminUser
 from app.db.session import get_db
-from app.models.model_loader import get_model_status, get_text_model_status
+from app.models.model_loader import get_model_status, get_semantic_model_status
 from app.schemas.prediction import (
-    DetectAITextRequest,
-    DetectAITextResponse,
     PatientInput,
     PipelineRequest,
     PipelineResponse,
     PipelineTextRequest,
     PredictionResponse,
+    SemanticRequest,
+    SemanticResponse,
     TranscribeRequest,
     TranscribeResponse,
 )
-from app.services.ai_text_detection_service import detect_ai_text as detect_ai_text_service
 from app.services.diagnosis_service import predict_diagnosis
+from app.services.semantic_analysis_service import analyze_semantic
 from app.services.pipeline_service import run_full_pipeline, run_text_pipeline
 from app.services.transcription_service import transcribe_audio
 
@@ -75,25 +75,25 @@ async def health() -> dict[str, str | bool]:
         except Exception:
             model_loaded = False
     
-    text_model_status = get_text_model_status()
-    text_model_loaded = False
+    semantic_model_status = get_semantic_model_status()
+    semantic_model_loaded = False
     
-    if text_model_status["exists"]:
+    if semantic_model_status["exists"]:
         try:
-            from app.models.model_loader import load_text_model
-            bundle = load_text_model()
-            text_model_loaded = bundle is not None and "modelo_texto" in bundle
+            from app.models.model_loader import load_semantic_model
+            bundle = load_semantic_model()
+            semantic_model_loaded = bundle is not None and "modelo_texto" in bundle
         except Exception:
-            text_model_loaded = False
+            semantic_model_loaded = False
     
     return {
         "status": "ok" if model_loaded else "degraded",
         "model_loaded": model_loaded,
         "model_exists": model_status["exists"],
         "model_file": model_status["filename"],
-        "text_model_loaded": text_model_loaded,
-        "text_model_exists": text_model_status["exists"],
-        "text_model_file": text_model_status["filename"],
+        "semantic_model_loaded": semantic_model_loaded,
+        "semantic_model_exists": semantic_model_status["exists"],
+        "semantic_model_file": semantic_model_status["filename"],
     }
 
 
@@ -115,26 +115,26 @@ async def model_status() -> dict[str, str | bool | float | dict | None]:
     else:
         status["loaded"] = False
     
-    text_status = get_text_model_status()
-    text_info: dict[str, str | bool | float | None] = {}
+    semantic_status = get_semantic_model_status()
+    semantic_info: dict[str, str | bool | float | None] = {}
     
-    if text_status["exists"]:
+    if semantic_status["exists"]:
         try:
-            from app.models.model_loader import load_text_model
-            bundle = load_text_model()
-            text_info["loaded"] = True
-            text_info["model_name"] = bundle.get("nombre_modelo", "unknown")
-            text_info["cv_auc"] = bundle.get("cv_auc")
+            from app.models.model_loader import load_semantic_model
+            bundle = load_semantic_model()
+            semantic_info["loaded"] = True
+            semantic_info["model_name"] = bundle.get("nombre_modelo", "unknown")
+            semantic_info["cv_auc"] = bundle.get("cv_auc")
         except Exception as e:
-            text_info["loaded"] = False
-            text_info["error"] = str(e)
+            semantic_info["loaded"] = False
+            semantic_info["error"] = str(e)
     else:
-        text_info["loaded"] = False
+        semantic_info["loaded"] = False
     
-    text_info["configured_path"] = text_status["configured_path"]
-    text_info["exists"] = text_status["exists"]
-    text_info["filename"] = text_status["filename"]
-    status["text_model"] = text_info
+    semantic_info["configured_path"] = semantic_status["configured_path"]
+    semantic_info["exists"] = semantic_status["exists"]
+    semantic_info["filename"] = semantic_status["filename"]
+    status["semantic_model"] = semantic_info
     
     return status
 
@@ -219,12 +219,12 @@ async def pipeline_text(payload: PipelineTextRequest) -> PipelineResponse:
         )
 
 
-@app.post("/detect-ai-text", response_model=DetectAITextResponse)
-async def detect_ai_text(payload: DetectAITextRequest) -> DetectAITextResponse:
+@app.post("/analyze-semantic", response_model=SemanticResponse)
+async def analyze_semantic_endpoint(payload: SemanticRequest) -> SemanticResponse:
     try:
-        return await detect_ai_text_service(payload.text)
+        return await analyze_semantic(payload.text)
     except Exception as e:
-        logger.error(f"Error en deteccion de texto IA: {e}")
+        logger.error(f"Error en analisis semantico: {e}")
         raise HTTPException(status_code=500, detail=f"Error interno: {str(e)}")
 
 
