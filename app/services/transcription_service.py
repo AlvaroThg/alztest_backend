@@ -53,20 +53,23 @@ async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
         logger.error(f"❌ Base64 inválido: {validation_msg}")
         raise ValueError(f"Audio inválido: {validation_msg}")
 
+    audio_bytes = base64.b64decode(clean_audio)
+    filename = f"audio.{audio_format}"
+    mime_map = {"wav": "audio/wav", "mp3": "audio/mpeg", "ogg": "audio/ogg", "webm": "audio/webm", "m4a": "audio/mp4"}
+    content_type = mime_map.get(audio_format, f"audio/{audio_format}")
+
     try:
         async with httpx.AsyncClient(timeout=60.0) as client:
             response = await client.post(
                 url,
                 headers={
                     "Authorization": f"Bearer {settings.openai_api_key}",
-                    "Content-Type": "application/json",
                 },
-                json={
+                files={
+                    "file": (filename, audio_bytes, content_type),
+                },
+                data={
                     "model": settings.openai_model,
-                    "input_audio": {
-                        "data": clean_audio,
-                        "format": audio_format,
-                    },
                 },
             )
             response.raise_for_status()
