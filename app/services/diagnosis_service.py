@@ -15,7 +15,7 @@ async def predict_diagnosis(patient: PatientInput) -> PredictionResponse:
     patient_frame = pd.DataFrame([patient.model_dump()])
     patient_frame = patient_frame[features]
 
-    scaled = scaler.transform(patient_frame)
+    scaled = scaler.transform(patient_frame.values)
     prediction = int(model.predict(scaled)[0])
     probability = float(model.predict_proba(scaled)[0][1])
     result = "Riesgo de Deterioro Cognitivo" if prediction == 1 else "Saludable"
