@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Query
@@ -10,6 +11,8 @@ from app.auth.dependencies import get_current_admin
 from app.db.models import AdminUser, Prediction
 from app.db.session import get_db
 from app.models.model_loader import load_model
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -40,13 +43,15 @@ async def stats_predictions(
     )
     over_time = [{"date": str(row.date), "count": row.count} for row in rows]
 
-    return {
+    response = {
         "total": total or 0,
         "positive": positive or 0,
         "negative": negative or 0,
         "average_probability": round(float(avg_prob), 4) if avg_prob else 0.0,
-        "over_time_last_30_days": over_time,
+        "over_time_last_30_days": over_time if over_time else [],
     }
+    logger.info(f"📊 /admin/stats/predictions response: {response}")
+    return response
 
 
 @router.get("/stats/overview")
@@ -79,14 +84,16 @@ async def stats_overview(
         for r in recent
     ]
 
-    return {
+    response = {
         "total_predictions": total_predictions or 0,
         "date_range": {
             "from": str(min(dates)) if dates else None,
             "to": str(max(dates)) if dates else None,
         },
-        "recent_activity": recent_activity,
+        "recent_activity": recent_activity if recent_activity else [],
     }
+    logger.info(f"📊 /admin/stats/overview response: {response}")
+    return response
 
 
 @router.get("/predictions")
@@ -105,27 +112,31 @@ async def list_predictions(
     predictions = result.scalars().all()
     total = await db.scalar(select(func.count(Prediction.id)))
 
-    return {
+    items = [
+        {
+            "id": str(p.id),
+            "created_at": str(p.created_at),
+            "edad": p.edad,
+            "genero_fem": p.genero_fem,
+            "ttr": p.ttr,
+            "mlu": p.mlu,
+            "pausas": p.pausas,
+            "densidad_semantica": p.densidad_semantica,
+            "prediction": p.prediction,
+            "result": p.result,
+            "probability": p.probability,
+        }
+        for p in predictions
+    ]
+
+    response = {
         "total": total or 0,
         "skip": skip,
         "limit": limit,
-        "items": [
-            {
-                "id": str(p.id),
-                "created_at": str(p.created_at),
-                "edad": p.edad,
-                "genero_fem": p.genero_fem,
-                "ttr": p.ttr,
-                "mlu": p.mlu,
-                "pausas": p.pausas,
-                "densidad_semantica": p.densidad_semantica,
-                "prediction": p.prediction,
-                "result": p.result,
-                "probability": p.probability,
-            }
-            for p in predictions
-        ],
+        "items": items if items else [],
     }
+    logger.info(f"📊 /admin/predictions response: {response}")
+    return response
 
 
 @router.get("/stats/model-info")
@@ -134,11 +145,21 @@ async def stats_model_info(
 ):
     try:
         bundle = load_model()
-        return {
+        response = {
             "nombre_modelo": bundle.get("nombre_modelo", "unknown"),
             "cv_auc": bundle.get("cv_auc"),
-            "hiperparametros": bundle.get("hiperparametros"),
-            "features": bundle.get("features"),
+            "hiperparametros": bundle.get("hiperparametros", {}),
+            "features": bundle.get("features", []),
         }
+        logger.info(f"📊 /admin/stats/model-info response: {response}")
+        return response
     except FileNotFoundError:
-        return {"error": "Model not found"}
+        response = {
+            "nombre_modelo": "unknown",
+            "cv_auc": None,
+            "hiperparametros": {},
+            "features": [],
+            "error": "Model not found",
+        }
+        logger.info(f"📊 /admin/stats/model-info response (error): {response}")
+        return response
