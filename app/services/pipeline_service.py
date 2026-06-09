@@ -7,6 +7,7 @@ from app.schemas.prediction import (
     PatientInput,
     PipelineResponse,
 )
+from app.services.ai_text_detection_service import detect_ai_text
 from app.services.diagnosis_service import predict_diagnosis
 from app.services.feature_extractor import (
     extract_densidad_semantica,
@@ -43,6 +44,17 @@ async def run_full_pipeline(
 
     prediction_result = await predict_diagnosis(patient)
 
+    try:
+        ai_text_result = await detect_ai_text(text_en)
+        ai_text_probability = ai_text_result.probability
+        ai_text_is_generated = ai_text_result.is_ai_generated
+        ai_text_label = ai_text_result.label
+    except Exception:
+        logger.exception("AI text detection failed")
+        ai_text_probability = None
+        ai_text_is_generated = None
+        ai_text_label = None
+
     return PipelineResponse(
         text_en=text_en,
         features=ExtractedFeatures(
@@ -54,6 +66,9 @@ async def run_full_pipeline(
         prediction=prediction_result.prediction,
         result=prediction_result.result,
         probability=prediction_result.probability,
+        ai_text_probability=ai_text_probability,
+        ai_text_is_generated=ai_text_is_generated,
+        ai_text_label=ai_text_label,
     )
 
 
@@ -80,6 +95,17 @@ async def run_text_pipeline(
 
     prediction_result = await predict_diagnosis(patient)
 
+    try:
+        ai_text_result = await detect_ai_text(text_es)
+        ai_text_probability = ai_text_result.probability
+        ai_text_is_generated = ai_text_result.is_ai_generated
+        ai_text_label = ai_text_result.label
+    except Exception:
+        logger.exception("AI text detection failed")
+        ai_text_probability = None
+        ai_text_is_generated = None
+        ai_text_label = None
+
     return PipelineResponse(
         text_en=text_es,
         features=ExtractedFeatures(
@@ -91,4 +117,7 @@ async def run_text_pipeline(
         prediction=prediction_result.prediction,
         result=prediction_result.result,
         probability=prediction_result.probability,
+        ai_text_probability=ai_text_probability,
+        ai_text_is_generated=ai_text_is_generated,
+        ai_text_label=ai_text_label,
     )

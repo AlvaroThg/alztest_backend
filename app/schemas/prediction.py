@@ -54,3 +54,18 @@ class PipelineResponse(BaseModel):
     prediction: int
     result: str
     probability: float
+    ai_text_probability: float | None = Field(default=None, description="Probability of text being AI-generated (0-1)")
+    ai_text_is_generated: bool | None = Field(default=None, description="True if text is likely AI-generated")
+    ai_text_label: str | None = Field(default=None, description="Human-readable label for AI detection")
+
+
+class DetectAITextRequest(BaseModel):
+    text: str = Field(min_length=1, description="Text to analyze for AI-generated content")
+
+
+class DetectAITextResponse(BaseModel):
+    is_ai_generated: bool = Field(description="True if text is likely AI-generated")
+    probability: float = Field(description="Probability of being AI-generated text (0-1)")
+    label: str = Field(description="Human-readable label: 'Texto generado por IA' or 'Texto humano'")
+    model_name: str = Field(description="Name of the model used")
+    cv_auc: float = Field(description="Cross-validation AUC of the model")

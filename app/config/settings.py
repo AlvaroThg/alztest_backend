@@ -4,6 +4,8 @@ from os import getenv
 
 class Settings:
     model_path: str = getenv("MODEL_PATH", "/app/models/detect_ai_model.pkl")
+    text_model_path: str = getenv("TEXT_MODEL_PATH", "/app/models/detect_ai_text_model.pkl")
+    encoder_model_name: str = getenv("ENCODER_MODEL_NAME", "all-MiniLM-L6-v2")
 
     database_url: str = getenv(
         "DATABASE_URL",
