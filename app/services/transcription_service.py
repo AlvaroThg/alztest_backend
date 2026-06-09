@@ -97,6 +97,7 @@ async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
                 },
                 json={
                     "model": settings.openai_model,
+                    "language": "en",
                     "input_audio": {
                         "data": clean_audio,
                         "format": audio_format,
