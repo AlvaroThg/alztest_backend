@@ -1,76 +1,86 @@
 from __future__ import annotations
 
 import re
-import string
-from typing import Final
+from functools import lru_cache
 
-_FUNCTION_WORDS: Final[frozenset[str]] = frozenset({
-    "a", "an", "the",
-    "in", "on", "at", "to", "for", "with", "by", "from", "of", "about",
-    "into", "through", "during", "before", "after", "above", "below",
-    "between", "under", "over", "up", "down", "out", "off", "against",
-    "without", "within", "along", "across", "behind", "beyond", "among",
-    "and", "but", "or", "nor", "yet", "so", "although", "because",
-    "since", "unless", "while", "if", "when", "where", "that", "whether",
-    "though",
-    "i", "me", "my", "mine", "we", "us", "our", "ours", "you", "your",
-    "yours", "he", "him", "his", "she", "her", "hers", "it", "its",
-    "they", "them", "their", "theirs", "this", "that", "these", "those",
-    "who", "whom", "whose", "which", "what",
-    "am", "is", "are", "was", "were", "be", "been", "being", "have",
-    "has", "had", "do", "does", "did", "will", "would", "shall", "should",
-    "may", "might", "must", "can", "could",
-    "not", "no", "yes", "there", "here", "then", "than", "as", "just",
-    "only", "very", "also", "too", "more", "most", "some", "any", "all",
-    "each", "every", "both", "few", "many", "much", "several", "own",
-    "same", "other", "another", "such",
-})
-
-_SENTENCE_BOUNDARIES: Final[str] = ".!?"
-_PUNCTUATION_TO_STRIP: Final[str] = string.punctuation
-_PAUSE_MARKERS_RE: Final[re.Pattern[str]] = re.compile(
-    r"\.\.\.|—|\[pause\]"
-)
+import spacy
 
 
-def _tokenize(text: str) -> list[str]:
-    text = text.lower().strip()
-    if not text:
-        return []
-    text = text.translate(str.maketrans("", "", _PUNCTUATION_TO_STRIP))
-    return [w for w in text.split() if w]
+@lru_cache(maxsize=1)
+def _load_spacy_model() -> spacy.language.Language:
+    return spacy.load("en_core_web_sm")
+
+
+BULLET = re.compile(r"\x15[^\x15]*\x15")
+BRACKET = re.compile(r"\[[^\]]*\]")
+AMP = re.compile(r"&[-+=]?\w+")
+PAUSE_PAREN = re.compile(r"\(\.{1,3}\)")
+PAREN_LETTERS = re.compile(r"\(([A-Za-z]+)\)")
+PLUS = re.compile(r"\+[<>^,/\".]*")
+UNINTEL = re.compile(r"\b(?:xxx|yyy|www)\b")
+ANGLE = re.compile(r"[<>]")
+
+
+def _limpiar_texto(raw: str) -> str:
+    t = BULLET.sub(" ", raw)
+    t = BRACKET.sub(" ", t)
+    t = AMP.sub(" ", t)
+    t = PAUSE_PAREN.sub(" ", t)
+    t = PAREN_LETTERS.sub(r"\1", t)
+    t = PLUS.sub(" ", t)
+    t = UNINTEL.sub(" ", t)
+    t = ANGLE.sub(" ", t)
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def _contar_pausas(raw: str) -> int:
+    return (
+        len(re.findall(r"&-", raw))
+        + len(PAUSE_PAREN.findall(raw))
+        + len(re.findall(r"\[/\]", raw))
+    )
 
 
 def extract_ttr(text: str) -> float:
-    tokens = _tokenize(text)
-    if not tokens:
-        return 0.0
-    return len(set(tokens)) / len(tokens)
+    texto = _limpiar_texto(text)
+    nlp = _load_spacy_model()
+    doc = nlp(texto)
+    tokens = [t for t in doc if t.is_alpha]
+    palabras = [t.text.lower() for t in tokens]
+    n_pal = max(1, len(palabras))
+    return len(set(palabras)) / n_pal
 
 
 def extract_mlu(text: str) -> float:
-    utterances = re.split(r"[.!?\n]+", text.strip())
-    utterances = [u.strip() for u in utterances if u.strip()]
-    if not utterances:
-        return 0.0
-    word_counts = [len(u.split()) for u in utterances]
-    return sum(word_counts) / len(utterances)
+    texto = _limpiar_texto(text)
+    nlp = _load_spacy_model()
+    doc = nlp(texto)
+    tokens = [t for t in doc if t.is_alpha]
+    palabras = [t.text.lower() for t in tokens]
+    n_pal = max(1, len(palabras))
+    n_interv = max(1, len(re.findall(r"[.!?]+", texto)))
+    return n_pal / n_interv
 
 
 def extract_pausas(text: str) -> int:
-    if not text.strip():
-        return 0
-    sentence_ends = sum(1 for ch in text if ch in _SENTENCE_BOUNDARIES)
-    comma_count = text.count(",")
-    semicolon_count = text.count(";")
-    colon_count = text.count(":")
-    explicit_markers = len(_PAUSE_MARKERS_RE.findall(text))
-    return sentence_ends + comma_count + semicolon_count + colon_count + explicit_markers
+    return _contar_pausas(text)
 
 
 def extract_densidad_semantica(text: str) -> float:
-    tokens = _tokenize(text)
+    texto = _limpiar_texto(text)
+    nlp = _load_spacy_model()
+    doc = nlp(texto)
+    tokens = [t for t in doc if t.is_alpha]
     if not tokens:
         return 0.0
-    content_count = sum(1 for w in tokens if w not in _FUNCTION_WORDS)
-    return content_count / len(tokens)
+    n_cont = sum(1 for t in tokens if t.pos_ in ("NOUN", "PROPN", "VERB"))
+    return n_cont / len(tokens)
+
+
+def extract_all_features(text: str) -> dict[str, float | int]:
+    return {
+        "ttr": extract_ttr(text),
+        "mlu": extract_mlu(text),
+        "pausas": extract_pausas(text),
+        "densidad_semantica": extract_densidad_semantica(text),
+    }
