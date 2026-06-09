@@ -3,12 +3,24 @@ from os import getenv
 
 
 class Settings:
-    model_path: str = getenv("MODEL_PATH", "/app/models/final_model.joblib")
-    emotion_model_path: str = getenv(
-        "EMOTION_MODEL_PATH",
-        "/app/models/emotion_go28_meta.joblib",
+    model_path: str = getenv("MODEL_PATH", "/app/models/detect_ai_model.pkl")
+
+    database_url: str = getenv(
+        "DATABASE_URL",
+        "postgresql+asyncpg://cogniscan:cogniscan@db:5432/cogniscan",
     )
-    emotion_use_translator: bool = getenv("EMOTION_USE_TRANSLATOR", "false").lower() == "true"
+    secret_key: str = getenv(
+        "SECRET_KEY",
+        "09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7",
+    )
+    algorithm: str = "HS256"
+    access_token_expire_minutes: int = 60
+    admin_username: str = getenv("ADMIN_USERNAME", "admin")
+    admin_password: str = getenv("ADMIN_PASSWORD", "admin123")
+
+    openai_api_key: str = getenv("OPENAI_API_KEY", "")
+    openai_base_url: str = getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
+    openai_model: str = getenv("OPENAI_MODEL", "whisper-1")
 
 
 @lru_cache

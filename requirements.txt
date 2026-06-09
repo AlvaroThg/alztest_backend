@@ -5,7 +5,10 @@ scikit-learn==1.8.0
 joblib==1.4.2
 pydantic==2.10.5
 xgboost==2.1.4
-torch==2.7.1
-transformers==4.52.4
-sentencepiece==0.2.0
-sacremoses==0.1.1
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+python-multipart==0.0.20
+alembic==1.14.1
+httpx==0.28.1

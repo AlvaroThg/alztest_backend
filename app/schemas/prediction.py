@@ -1,55 +1,50 @@
+from __future__ import annotations
+
 from pydantic import BaseModel, Field
 
 
 class PatientInput(BaseModel):
-    Age: int
-    Gender: int
-    Ethnicity: int
-    EducationLevel: int
-    BMI: float
-    Smoking: int
-    AlcoholConsumption: float
-    PhysicalActivity: float
-    DietQuality: float
-    SleepQuality: float
-    FamilyHistoryAlzheimers: int
-    CardiovascularDisease: int
-    Diabetes: int
-    Depression: int
-    HeadInjury: int
-    Hypertension: int
-    SystolicBP: int
-    DiastolicBP: int
-    CholesterolTotal: float
-    CholesterolLDL: float
-    CholesterolHDL: float
-    CholesterolTriglycerides: float
-    MMSE: float
-    FunctionalAssessment: float
-    MemoryComplaints: int
-    BehavioralProblems: int
-    ADL: float
-    Confusion: int
-    Disorientation: int
-    PersonalityChanges: int
-    DifficultyCompletingTasks: int
-    Forgetfulness: int
+    edad: int = Field(ge=0, le=120)
+    genero_fem: int = Field(ge=0, le=1, description="0=masculino, 1=femenino")
+    ttr: float = Field(ge=0, le=1, description="Type-Token Ratio")
+    mlu: float = Field(ge=0, description="Mean Length of Utterance")
+    pausas: int = Field(ge=0)
+    densidad_semantica: float = Field(ge=0, le=1)
 
 
 class PredictionResponse(BaseModel):
-    prediction: int = Field(description="1 si el diagnostico es positivo, 0 si es negativo")
+    prediction: int = Field(description="1=Dementia, 0=Control")
     result: str
-    probability: float = Field(description="Probabilidad de Alzheimer entre 0 y 1")
+    probability: float = Field(description="Probability of dementia between 0 and 1")
 
 
-class EmotionInput(BaseModel):
-    text: str = Field(min_length=1, description="Texto en español para clasificar")
+class TranscribeRequest(BaseModel):
+    audio_base64: str = Field(min_length=1, description="Base64 encoded audio file")
+    audio_format: str = Field(default="wav", description="Audio format: wav, mp3, m4a, etc.")
 
 
-class EmotionPredictionResponse(BaseModel):
-    texto: str
-    emocion_predicha: str
-    probabilidades: list[tuple[str, float]]
-    traduccion_en: str | None = None
-    emociones_detectadas: list[tuple[str, float]] | None = None
-    top_5: list[tuple[str, float]] | None = None
+class TranscribeResponse(BaseModel):
+    text_en: str = Field(description="English transcription of the audio")
+    original_language: str = Field(default="es", description="Original language of the audio")
+
+
+class PipelineRequest(BaseModel):
+    audio_base64: str = Field(min_length=1, description="Base64 encoded audio in Spanish")
+    audio_format: str = Field(default="wav", description="Audio format")
+    edad: int = Field(ge=0, le=120)
+    genero_fem: int = Field(ge=0, le=1)
+
+
+class ExtractedFeatures(BaseModel):
+    ttr: float
+    mlu: float
+    pausas: int
+    densidad_semantica: float
+
+
+class PipelineResponse(BaseModel):
+    text_en: str = Field(description="English transcription")
+    features: ExtractedFeatures
+    prediction: int
+    result: str
+    probability: float
