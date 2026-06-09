@@ -37,13 +37,45 @@ app = FastAPI(title="DetectAI API", version="0.1.0", lifespan=lifespan)
 
 
 @app.get("/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
+async def health() -> dict[str, str | bool]:
+    model_status = get_model_status()
+    model_loaded = False
+    
+    if model_status["exists"]:
+        try:
+            from app.models.model_loader import load_model
+            bundle = load_model()
+            model_loaded = bundle is not None and "modelo" in bundle
+        except Exception:
+            model_loaded = False
+    
+    return {
+        "status": "ok" if model_loaded else "degraded",
+        "model_loaded": model_loaded,
+        "model_exists": model_status["exists"],
+        "model_file": model_status["filename"],
+    }
 
 
 @app.get("/model/status")
-async def model_status() -> dict[str, str | bool]:
-    return get_model_status()
+async def model_status() -> dict[str, str | bool | float | dict | None]:
+    status = get_model_status()
+    
+    if status["exists"]:
+        try:
+            from app.models.model_loader import load_model
+            bundle = load_model()
+            status["loaded"] = True
+            status["model_name"] = bundle.get("nombre_modelo", "unknown")
+            status["cv_auc"] = bundle.get("cv_auc")
+            status["features"] = bundle.get("features", [])
+        except Exception as e:
+            status["loaded"] = False
+            status["error"] = str(e)
+    else:
+        status["loaded"] = False
+    
+    return status
 
 
 @app.post("/predict", response_model=PredictionResponse)
