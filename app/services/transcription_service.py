@@ -79,7 +79,7 @@ async def _translate_to_english(text: str) -> str:
                 "Content-Type": "application/json",
             },
             json={
-                "model": "openai/gpt-4o-mini",
+                "model": settings.translation_model,
                 "messages": [
                     {
                         "role": "system",
