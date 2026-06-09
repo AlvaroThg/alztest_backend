@@ -19,8 +19,8 @@ class Settings:
     admin_password: str = getenv("ADMIN_PASSWORD", "admin123")
 
     openai_api_key: str = getenv("OPENAI_API_KEY", "")
-    openai_base_url: str = getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")
-    openai_model: str = getenv("OPENAI_MODEL", "whisper-1")
+    openai_base_url: str = getenv("OPENAI_BASE_URL", "https://openrouter.ai/api/v1")
+    openai_model: str = getenv("OPENAI_MODEL", "openai/whisper-large-v3")
 
 
 @lru_cache
