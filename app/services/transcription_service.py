@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import asyncio
 import base64
 import logging
 import re
+import tempfile
+from pathlib import Path
 
 import httpx
 
@@ -34,6 +37,31 @@ def _validate_base64(audio_base64: str) -> tuple[bool, str]:
         return False, f"Invalid base64: {str(e)}"
 
 
+async def _convert_to_wav(audio_base64: str, source_format: str) -> str:
+    """Convert audio to wav format using ffmpeg. Returns base64-encoded wav."""
+    audio_bytes = base64.b64decode(audio_base64)
+    
+    with tempfile.TemporaryDirectory() as tmpdir:
+        input_path = Path(tmpdir) / f"input.{source_format}"
+        output_path = Path(tmpdir) / "output.wav"
+        
+        input_path.write_bytes(audio_bytes)
+        
+        proc = await asyncio.create_subprocess_exec(
+            "ffmpeg", "-y", "-i", str(input_path),
+            "-ar", "16000", "-ac", "1", str(output_path),
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        await proc.communicate()
+        
+        if proc.returncode != 0:
+            raise RuntimeError("ffmpeg conversion failed")
+        
+        wav_bytes = output_path.read_bytes()
+        return base64.b64encode(wav_bytes).decode("utf-8")
+
+
 async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
     settings = get_settings()
 
@@ -53,10 +81,11 @@ async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
         logger.error(f"❌ Base64 inválido: {validation_msg}")
         raise ValueError(f"Audio inválido: {validation_msg}")
 
-    audio_bytes = base64.b64decode(clean_audio)
-    filename = f"audio.{audio_format}"
-    mime_map = {"wav": "audio/wav", "mp3": "audio/mpeg", "ogg": "audio/ogg", "webm": "audio/webm", "m4a": "audio/mp4"}
-    content_type = mime_map.get(audio_format, f"audio/{audio_format}")
+    if audio_format.lower() in ("webm", "ogg", "m4a", "mp4", "aac"):
+        logger.info(f"🔄 Convirtiendo {audio_format} a wav...")
+        clean_audio = await _convert_to_wav(clean_audio, audio_format)
+        audio_format = "wav"
+        logger.info(f"✅ Conversión completada. Nuevo tamaño: {len(clean_audio)} caracteres")
 
     try:
         async with httpx.AsyncClient(timeout=60.0) as client:
@@ -64,12 +93,14 @@ async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
                 url,
                 headers={
                     "Authorization": f"Bearer {settings.openai_api_key}",
+                    "Content-Type": "application/json",
                 },
-                files={
-                    "file": (filename, audio_bytes, content_type),
-                },
-                data={
+                json={
                     "model": settings.openai_model,
+                    "input_audio": {
+                        "data": clean_audio,
+                        "format": audio_format,
+                    },
                 },
             )
             response.raise_for_status()
