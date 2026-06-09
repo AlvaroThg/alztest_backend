@@ -83,7 +83,14 @@ async def _translate_to_english(text: str) -> str:
                 "messages": [
                     {
                         "role": "system",
-                        "content": "You are a translator. Translate the following text to English. Return ONLY the translation, nothing else."
+                        "content": (
+                            "You are a medical transcription translator. Translate the following speech transcript to English.\n"
+                            "CRITICAL: Preserve ALL speech disfluencies exactly as they appear: filler words (um, uh, eh, like), "
+                            "repetitions, false starts, pauses, self-corrections, and fragmented sentences.\n"
+                            "Do NOT clean, normalize, or restructure the text. Translate word-for-word preserving the speaker's "
+                            "exact speech pattern. These disfluencies are medically important.\n"
+                            "Return ONLY the translation."
+                        )
                     },
                     {
                         "role": "user",
