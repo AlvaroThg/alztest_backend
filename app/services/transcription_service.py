@@ -161,11 +161,17 @@ async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
             data = response.json()
 
         transcripcion = data.get("text", "")
-        logger.info(f"✅ Transcripción completada: {transcripcion[:100]}...")
+        logger.info("=" * 60)
+        logger.info("📝 TRANSCRIPCIÓN CRUDA (español):")
+        logger.info(transcripcion)
+        logger.info("=" * 60)
         
         logger.info(f"🔄 Traduciendo a inglés...")
         transcripcion_en = await _translate_to_english(transcripcion)
-        logger.info(f"✅ Traducción completada: {transcripcion_en[:100]}...")
+        logger.info("=" * 60)
+        logger.info(" TRADUCCIÓN (inglés):")
+        logger.info(transcripcion_en)
+        logger.info("=" * 60)
         
         return transcripcion_en
 
