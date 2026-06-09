@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import logging
 import re
 
@@ -19,18 +20,38 @@ def _clean_base64(audio_base64: str) -> str:
     return audio_base64
 
 
+def _validate_base64(audio_base64: str) -> tuple[bool, str]:
+    """Validate base64 string and return (is_valid, error_message)"""
+    if not audio_base64:
+        return False, "Base64 string is empty"
+    
+    try:
+        decoded = base64.b64decode(audio_base64, validate=True)
+        if len(decoded) < 100:
+            return False, f"Audio too small: {len(decoded)} bytes"
+        return True, f"Valid base64, {len(decoded)} bytes decoded"
+    except Exception as e:
+        return False, f"Invalid base64: {str(e)}"
+
+
 async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
     settings = get_settings()
 
     url = f"{settings.openai_base_url}/audio/transcriptions"
     clean_audio = _clean_base64(audio_base64)
     
+    is_valid, validation_msg = _validate_base64(clean_audio)
     logger.info(f"🎤 Transcribiendo audio...")
     logger.info(f"📡 URL: {url}")
     logger.info(f"🤖 Modelo: {settings.openai_model}")
     logger.info(f"📦 Formato: {audio_format}")
     logger.info(f"🔑 API Key: {'✅ Configurada' if settings.openai_api_key else '❌ NO CONFIGURADA'}")
     logger.info(f"📏 Tamaño base64: {len(clean_audio)} caracteres")
+    logger.info(f"✅ Validación: {validation_msg}")
+    
+    if not is_valid:
+        logger.error(f"❌ Base64 inválido: {validation_msg}")
+        raise ValueError(f"Audio inválido: {validation_msg}")
 
     try:
         async with httpx.AsyncClient(timeout=60.0) as client:
