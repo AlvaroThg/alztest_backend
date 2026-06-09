@@ -65,11 +65,11 @@ async def _convert_to_wav(audio_base64: str, source_format: str) -> str:
 async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
     settings = get_settings()
 
-    url = f"{settings.openai_base_url}/audio/transcriptions"
+    url = f"{settings.openai_base_url}/audio/translations"
     clean_audio = _clean_base64(audio_base64)
     
     is_valid, validation_msg = _validate_base64(clean_audio)
-    logger.info(f"🎤 Transcribiendo audio...")
+    logger.info(f"🎤 Traduciendo audio a inglés...")
     logger.info(f"📡 URL: {url}")
     logger.info(f"🤖 Modelo: {settings.openai_model}")
     logger.info(f"📦 Formato: {audio_format}")
@@ -97,7 +97,6 @@ async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
                 },
                 json={
                     "model": settings.openai_model,
-                    "language": "en",
                     "input_audio": {
                         "data": clean_audio,
                         "format": audio_format,
@@ -117,7 +116,7 @@ async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
             data = response.json()
 
         transcripcion = data.get("text", "")
-        logger.info(f"✅ Transcripción completada: {transcripcion[:100]}...")
+        logger.info(f"✅ Traducción completada: {transcripcion[:100]}...")
         return transcripcion
 
     except httpx.HTTPStatusError as e:
