@@ -20,7 +20,7 @@ class Settings:
 
     openai_api_key: str = getenv("OPENAI_API_KEY", "")
     openai_base_url: str = getenv("OPENAI_BASE_URL", "https://openrouter.ai/api/v1")
-    openai_model: str = getenv("OPENAI_MODEL", "openai/whisper-large-v3")
+    openai_model: str = getenv("OPENAI_MODEL", "openai/whisper-large-v3-turbo")
 
 
 @lru_cache
