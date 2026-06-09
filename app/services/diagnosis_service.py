@@ -18,7 +18,7 @@ async def predict_diagnosis(patient: PatientInput) -> PredictionResponse:
     scaled = scaler.transform(patient_frame)
     prediction = int(model.predict(scaled)[0])
     probability = float(model.predict_proba(scaled)[0][1])
-    result = "Dementia" if prediction == 1 else "Control"
+    result = "Riesgo de Deterioro Cognitivo" if prediction == 1 else "Saludable"
 
     try:
         from app.db.models import Prediction as PredictionModel
