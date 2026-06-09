@@ -9,7 +9,7 @@ services:
       EMOTION_MODEL_PATH: /app/models/emotion_go28_meta.joblib
       EMOTION_USE_TRANSLATOR: "false"
     ports:
-      - "8000:8000"
+      - "8988:8000"
     volumes:
       - ./app:/app/app:ro
       - ./scripts:/app/scripts:ro
