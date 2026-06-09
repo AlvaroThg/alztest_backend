@@ -53,12 +53,16 @@ async def _convert_to_wav(audio_base64: str, source_format: str) -> str:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
-        await proc.communicate()
+        stdout, stderr = await proc.communicate()
         
         if proc.returncode != 0:
+            logger.error(f"❌ ffmpeg stderr: {stderr.decode()}")
             raise RuntimeError("ffmpeg conversion failed")
         
         wav_bytes = output_path.read_bytes()
+        duration_sec = len(wav_bytes) / (16000 * 2 * 1)  # sample_rate * bytes_per_sample * channels
+        logger.info(f"📊 Audio convertido: {duration_sec:.1f} segundos, {len(wav_bytes)} bytes")
+        
         return base64.b64encode(wav_bytes).decode("utf-8")
 
 
