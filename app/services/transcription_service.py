@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import base64
 import logging
 
 import httpx
@@ -21,28 +20,19 @@ async def transcribe_audio(audio_base64: str, audio_format: str = "wav") -> str:
     logger.info(f"🔑 API Key: {'✅ Configurada' if settings.openai_api_key else '❌ NO CONFIGURADA'}")
 
     try:
-        audio_bytes = base64.b64decode(audio_base64)
-        
         async with httpx.AsyncClient(timeout=60.0) as client:
             response = await client.post(
                 url,
                 headers={
                     "Authorization": f"Bearer {settings.openai_api_key}",
+                    "Content-Type": "application/json",
                 },
-                files={
-                    "file": (f"audio.{audio_format}", audio_bytes, f"audio/{audio_format}"),
-                },
-                data={
+                json={
                     "model": settings.openai_model,
-                    "language": "es",
-                    "prompt": (
-                        "Transcribe the following Spanish audio into English text. "
-                        "IMPORTANT: Preserve all speech disfluencies exactly as they occur: "
-                        "stuttering, word repetitions (e.g., 'the the water'), false starts, "
-                        "filled pauses (um, uh), silent pauses, and self-corrections. "
-                        "Do NOT clean up or normalize the speech. "
-                        "Maintain the natural flow and imperfections of the spoken language."
-                    ),
+                    "input_audio": {
+                        "data": audio_base64,
+                        "format": audio_format,
+                    },
                 },
             )
             response.raise_for_status()
