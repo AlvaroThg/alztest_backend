@@ -27,7 +27,7 @@ async def screen_audio(
     result = await service.screen_audio(
         audio_base64=request.audio_base64,
         audio_format=request.audio_format.lower(),
-        person=Person(age=request.age, sex=request.sex),
+        person=Person(request.age, request.sex, request.allow_text_storage),
     )
     return to_response(result)
 
@@ -37,7 +37,7 @@ async def screen_text(
     request: TextScreeningRequest,
     service: ScreeningService = Depends(get_screening_service),
 ) -> ScreeningResponse:
-    result = await service.screen_text(request.text, Person(age=request.age, sex=request.sex))
+    result = await service.screen_text(request.text, Person(request.age, request.sex, request.allow_text_storage))
     return to_response(result)
 
 

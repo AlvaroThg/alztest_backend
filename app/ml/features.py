@@ -11,6 +11,13 @@ dejan de tener sentido. (El modelo anterior tenía ese problema con las
 pausas: se contaban con marcas especiales del corpus que nunca aparecen en
 una transcripción real).
 
+Regla de oro: ninguna señal depende de la PUNTUACIÓN. Los puntos y comas los
+pone quien transcribe: Whisper en la prueba por voz, la persona en la prueba
+escrita y un transcriptor humano en DementiaBank. Cada uno puntúa distinto,
+así que una señal basada en puntos mediría al transcriptor y no a la persona.
+(Eso le pasó a la señal «largo de las frases», que se quitó en la versión 2).
+Por eso todo se calcula sobre la lista de palabras, ya sin signos.
+
 Cada señal tiene respaldo en la literatura sobre lenguaje y deterioro
 cognitivo. Las referencias están en docs/COMO-FUNCIONA.md.
 """
@@ -24,8 +31,6 @@ from app.ml.lexicon import Lexicon, PictureDetail, get_lexicon
 
 # Una palabra = una secuencia de letras (incluye tildes, ü y ñ).
 WORD_PATTERN = re.compile(r"[a-záéíóúüñ']+")
-# Una frase termina en punto, signo de exclamación, de pregunta o puntos suspensivos.
-SENTENCE_END_PATTERN = re.compile(r"[.!?…]+")
 
 # Ventana de la "variedad de vocabulario" (MATTR, Covington y McFall, 2010).
 # Medir la variedad en ventanas fijas evita que los textos largos parezcan
@@ -54,12 +59,6 @@ FEATURES: tuple[FeatureInfo, ...] = (
         "Variedad de palabras",
         "Cuántas palabras distintas usás, en lugar de repetir las mismas.",
         "vocabulary",
-    ),
-    FeatureInfo(
-        "words_per_sentence",
-        "Largo de las frases",
-        "Cuántas palabras tiene, en promedio, cada frase.",
-        "fluency",
     ),
     FeatureInfo(
         "content_word_ratio",
@@ -119,14 +118,8 @@ class TooLittleSpeechError(ValueError):
 
 
 def split_into_words(text: str) -> list[str]:
-    """Pasa el texto a minúsculas y lo separa en palabras."""
+    """Pasa el texto a minúsculas y lo separa en palabras (los signos se descartan)."""
     return WORD_PATTERN.findall(text.lower())
-
-
-def split_into_sentences(text: str) -> list[str]:
-    """Separa el texto en frases y descarta las que quedan vacías."""
-    pieces = SENTENCE_END_PATTERN.split(text)
-    return [piece for piece in pieces if split_into_words(piece)]
 
 
 def measure_vocabulary_variety(words: list[str], window: int = VOCABULARY_WINDOW) -> float:
@@ -177,10 +170,17 @@ def count_immediate_repetitions(words: list[str], lexicon: Lexicon) -> int:
     return repetitions
 
 
-def count_word_finding_phrases(text: str, lexicon: Lexicon) -> int:
-    """Cuántas frases del tipo "¿cómo se llama?" aparecen en el texto."""
-    lowered_text = text.lower()
-    return sum(lowered_text.count(phrase) for phrase in lexicon.word_finding_phrases)
+def count_word_finding_phrases(words: list[str], lexicon: Lexicon) -> int:
+    """Cuántas frases del tipo "¿cómo se llama?" aparecen, buscándolas entre las palabras.
+
+    Se busca sobre las palabras (no sobre el texto) para que no importe cómo
+    se haya puntuado: "¿Cómo se llama?", "cómo, se llama" y "como se llama"
+    cuentan igual.
+    """
+    padded_text = f" {' '.join(words)} "
+    return sum(
+        padded_text.count(f" {' '.join(split_into_words(phrase))} ") for phrase in lexicon.word_finding_phrases
+    )
 
 
 def extract_features(text: str, language: str = "es") -> dict[str, float]:
@@ -188,6 +188,8 @@ def extract_features(text: str, language: str = "es") -> dict[str, float]:
 
     Devuelve un diccionario {nombre_de_la_señal: valor}. Lanza
     TooLittleSpeechError si el texto es demasiado corto para medir algo útil.
+    Solo usa la lista de palabras: el resultado no cambia si cambia la
+    puntuación del texto.
     """
     lexicon = get_lexicon(language)
     words = split_into_words(text)
@@ -203,19 +205,17 @@ def extract_features(text: str, language: str = "es") -> dict[str, float]:
     # para la variedad de vocabulario ni para el contenido.
     spoken_words = [word for word in words if word not in lexicon.fillers]
     filler_count = total_words - len(spoken_words)
-    sentence_count = max(1, len(split_into_sentences(text)))
     mentioned_details = count_mentioned_details(spoken_words, lexicon)
     content_words = [word for word in spoken_words if word not in lexicon.function_words]
 
     return {
         "vocabulary_variety": measure_vocabulary_variety(spoken_words),
-        "words_per_sentence": total_words / sentence_count,
         "content_word_ratio": share(len(content_words), len(spoken_words)),
         "pronoun_ratio": share(count_in(spoken_words, lexicon.pronouns), len(spoken_words)),
         "vague_word_ratio": share(count_in(spoken_words, lexicon.vague_words), len(spoken_words)),
         "filler_ratio": share(filler_count, total_words),
         "repetition_ratio": share(count_immediate_repetitions(words, lexicon), total_words),
-        "word_finding_per_100_words": 100 * share(count_word_finding_phrases(text, lexicon), total_words),
+        "word_finding_per_100_words": 100 * share(count_word_finding_phrases(words, lexicon), total_words),
         "picture_detail_coverage": share(mentioned_details, len(lexicon.picture_details)),
         "picture_details_per_100_words": 100 * share(mentioned_details, total_words),
     }

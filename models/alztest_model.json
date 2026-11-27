@@ -1,103 +1,162 @@
 {
-  "format_version": 1,
-  "model_version": "es-synthetic-1.0.0",
+  "format_version": 2,
+  "model_version": "es-synthetic-2.0.0",
   "language": "es",
-  "algorithm": "Regresión logística (C=0.1) sobre señales estandarizadas",
-  "trained_at": "2026-11-27T16:51:55+00:00",
+  "algorithm": "Regresión logística (C=1.0) sobre señales estandarizadas",
+  "trained_at": "2026-11-27T19:53:22+00:00",
   "dataset": {
-    "file": "alztest_synthetic_es_v1.csv",
-    "rows_used": 580,
-    "rows_skipped_too_short": 6,
-    "people": 320,
-    "share_with_decline": 0.4,
+    "files": [
+      "alztest_synthetic_es_v2.csv"
+    ],
+    "rows_used": 1504,
+    "rows_skipped_too_short": 2,
+    "rows_skipped_simulated": 0,
+    "people": 798,
+    "share_with_decline": 0.4834,
+    "rows_by_source": {
+      "synthetic-v2": 1504
+    },
+    "rows_by_channel": {
+      "synthetic": 1504
+    },
+    "synthetic_share": 1.0,
     "synthetic": true
   },
-  "intercept": -0.593025,
+  "intercept": 0.081201,
   "features": [
     {
       "name": "vocabulary_variety",
-      "mean": 0.831401,
-      "standard_deviation": 0.044783,
-      "weight": -0.224682
-    },
-    {
-      "name": "words_per_sentence",
-      "mean": 5.728012,
-      "standard_deviation": 1.854355,
-      "weight": -0.732359
+      "mean": 0.840144,
+      "standard_deviation": 0.039633,
+      "weight": -0.281933,
+      "training_range": {
+        "low": 0.701466,
+        "high": 0.930768
+      }
     },
     {
       "name": "content_word_ratio",
-      "mean": 0.493907,
-      "standard_deviation": 0.029748,
-      "weight": 0.084679
+      "mean": 0.465047,
+      "standard_deviation": 0.035233,
+      "weight": -0.242174,
+      "training_range": {
+        "low": 0.360686,
+        "high": 0.554049
+      }
     },
     {
       "name": "pronoun_ratio",
-      "mean": 0.014988,
-      "standard_deviation": 0.014082,
-      "weight": 0.18491
+      "mean": 0.029291,
+      "standard_deviation": 0.024794,
+      "weight": 0.538947,
+      "training_range": {
+        "low": 0.0,
+        "high": 0.124962
+      }
     },
     {
       "name": "vague_word_ratio",
-      "mean": 0.007679,
-      "standard_deviation": 0.010657,
-      "weight": 0.311455
+      "mean": 0.027513,
+      "standard_deviation": 0.023415,
+      "weight": 0.685008,
+      "training_range": {
+        "low": 0.0,
+        "high": 0.122415
+      }
     },
     {
       "name": "filler_ratio",
-      "mean": 0.051815,
-      "standard_deviation": 0.028102,
-      "weight": 0.297084
+      "mean": 0.024855,
+      "standard_deviation": 0.018031,
+      "weight": 0.383505,
+      "training_range": {
+        "low": 0.0,
+        "high": 0.08246
+      }
     },
     {
       "name": "repetition_ratio",
-      "mean": 0.012176,
-      "standard_deviation": 0.014137,
-      "weight": 0.619074
+      "mean": 0.009401,
+      "standard_deviation": 0.011019,
+      "weight": 0.093836,
+      "training_range": {
+        "low": 0.0,
+        "high": 0.052614
+      }
     },
     {
       "name": "word_finding_per_100_words",
-      "mean": 2.363408,
-      "standard_deviation": 1.785789,
-      "weight": 0.529135
+      "mean": 0.323578,
+      "standard_deviation": 0.719127,
+      "weight": 0.47358,
+      "training_range": {
+        "low": 0.0,
+        "high": 4.223915
+      }
     },
     {
       "name": "picture_detail_coverage",
-      "mean": 0.643992,
-      "standard_deviation": 0.195289,
-      "weight": -0.40677
+      "mean": 0.488674,
+      "standard_deviation": 0.2293,
+      "weight": -0.954329,
+      "training_range": {
+        "low": 0.0625,
+        "high": 1.0
+      }
     },
     {
       "name": "picture_details_per_100_words",
-      "mean": 11.273484,
-      "standard_deviation": 2.788289,
-      "weight": 0.121282
+      "mean": 7.890802,
+      "standard_deviation": 3.934114,
+      "weight": 0.137221,
+      "training_range": {
+        "low": 1.123596,
+        "high": 19.047619
+      }
     }
   ],
   "thresholds": {
-    "amber_from": 0.2476,
-    "red_from": 0.5659
+    "amber_from": 0.2477,
+    "red_from": 0.6362
   },
   "metrics": {
-    "logistic_regression_cv_auc": 0.8789,
-    "logistic_regression_best_C": 0.1,
-    "random_forest_cv_auc": 0.8577,
-    "test_rows": 116,
-    "test_auc": 0.9078,
-    "test_brier_score": 0.1175,
-    "sensitivity_at_amber": 0.8913,
-    "specificity_at_red": 0.9429,
+    "logistic_regression_cv_auc": 0.845,
+    "logistic_regression_best_C": 1.0,
+    "random_forest_cv_auc": 0.8286,
+    "test_rows": 301,
+    "test_auc": 0.8103,
+    "test_brier_score": 0.1763,
+    "sensitivity_at_amber": 0.8699,
+    "specificity_at_red": 0.8839,
     "traffic_light_without_decline": {
-      "green": 0.7143,
-      "amber": 0.2286,
-      "red": 0.0571
+      "green": 0.4581,
+      "amber": 0.4258,
+      "red": 0.1161
     },
     "traffic_light_with_decline": {
-      "green": 0.1087,
-      "amber": 0.2174,
-      "red": 0.6739
+      "green": 0.1301,
+      "amber": 0.274,
+      "red": 0.5959
+    },
+    "by_source": {
+      "synthetic-v2": {
+        "test_rows": 301,
+        "test_auc": 0.8103,
+        "test_brier_score": 0.1763,
+        "sensitivity_at_amber": 0.8699,
+        "specificity_at_red": 0.8839,
+        "traffic_light_without_decline": {
+          "green": 0.4581,
+          "amber": 0.4258,
+          "red": 0.1161
+        },
+        "traffic_light_with_decline": {
+          "green": 0.1301,
+          "amber": 0.274,
+          "red": 0.5959
+        }
+      }
     }
   },
-  "warning": "Entrenado con datos SINTÉTICOS. Sirve para demostrar el producto, no para orientar decisiones de salud."
+  "warning": "Entrenado mayormente con datos SINTÉTICOS. Sirve para demostrar el producto, no para orientar decisiones de salud."
 }

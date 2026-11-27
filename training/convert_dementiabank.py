@@ -16,9 +16,13 @@ las pausas). Por eso las marcas se traducen a lo que diría un transcriptor:
     "xxx"   -> se borra        (habla ininteligible)
     "(be)cause" -> "because"
 
+La salida sigue el contrato de app/ml/dataset_contract.py (canal "manual",
+fuente "dementiabank-pitt"), así que se puede entrenar con ella sola o junto
+con otros datasets, y pasarle training/check_realism.py.
+
 Uso:
     python -m training.convert_dementiabank --input carpeta/Pitt/Cookie --output data/dementiabank.csv
-    python -m training.train_model --dataset data/dementiabank.csv --language en --real-data --version en-pitt-1.0.0
+    python -m training.train_model --dataset data/dementiabank.csv --language en --version en-pitt-1.0.0
 """
 
 from __future__ import annotations
@@ -27,6 +31,8 @@ import argparse
 import csv
 import re
 from pathlib import Path
+
+from app.ml.dataset_contract import COLUMNS
 
 DECLINE_GROUPS = {"probablead", "possiblead", "mci", "vascular", "memory", "dementia"}
 CONTROL_GROUPS = {"control"}
@@ -114,11 +120,12 @@ def convert_folder(input_folder: Path) -> list[dict[str, object]]:
                 "session": session or "0",
                 "age": age,
                 "sex": sex,
-                "group": group,
+                "group": "deterioro" if label == 1 else "control",
                 "label": label,
                 "language": "en",
                 "transcript": read_participant_speech(lines),
-                "source": "dementiabank",
+                "source": "dementiabank-pitt",
+                "channel": "manual",
             }
         )
     return rows
@@ -136,7 +143,7 @@ def main() -> None:
 
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
     with arguments.output.open("w", newline="", encoding="utf-8") as file:
-        writer = csv.DictWriter(file, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(file, fieldnames=list(COLUMNS))
         writer.writeheader()
         writer.writerows(rows)
     print(f"Listo: {len(rows)} transcripciones en {arguments.output}")

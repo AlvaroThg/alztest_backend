@@ -46,4 +46,20 @@ def test_decline_description_shows_the_expected_pattern():
     assert decline["vague_word_ratio"] > healthy["vague_word_ratio"]
     assert decline["word_finding_per_100_words"] > healthy["word_finding_per_100_words"]
     assert decline["picture_detail_coverage"] < healthy["picture_detail_coverage"]
-    assert decline["words_per_sentence"] < healthy["words_per_sentence"]
+
+
+def test_punctuation_does_not_change_any_signal():
+    """La puntuación la pone quien transcribe (Whisper, la persona, un humano), no quien habla."""
+    without_punctuation = "".join(character for character in HEALTHY_DESCRIPTION if character not in ".,;:¿?¡!")
+    as_one_long_sentence = HEALTHY_DESCRIPTION.replace(".", ",")
+    reference = extract_features(HEALTHY_DESCRIPTION)
+    assert extract_features(without_punctuation) == reference
+    assert extract_features(as_one_long_sentence) == reference
+
+
+def test_word_finding_phrases_are_found_with_any_punctuation():
+    base = "Hay un chico arriba de un banquito y la madre seca los platos en la cocina y "
+    with_signs = extract_features(base + "¿Cómo se llama? eso que se cae.")
+    with_commas = extract_features(base + "cómo, se llama, eso que se cae.")
+    assert with_signs["word_finding_per_100_words"] > 0
+    assert with_signs["word_finding_per_100_words"] == with_commas["word_finding_per_100_words"]

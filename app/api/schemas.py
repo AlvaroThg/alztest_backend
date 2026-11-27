@@ -13,11 +13,16 @@ from pydantic import BaseModel, Field
 
 Sex = Literal["female", "male"]
 RiskLevelName = Literal["green", "amber", "red"]
+LabelGroup = Literal["control", "deterioro", "simulado"]
 
 
 class PersonFields(BaseModel):
     age: int = Field(ge=18, le=110, description="Edad en años.")
     sex: Sex
+    allow_text_storage: bool = Field(
+        default=False,
+        description="True si la persona aceptó que se guarde el texto de su descripción (nunca el audio).",
+    )
 
 
 class AudioScreeningRequest(PersonFields):
@@ -71,6 +76,9 @@ class SummaryResponse(BaseModel):
     by_risk_level: dict[str, int]
     by_input_mode: dict[str, int]
     last_30_days: list[DailyCountResponse]
+    with_out_of_range: int = Field(description="Pruebas con alguna señal fuera del rango que el modelo conoce.")
+    with_transcript: int = Field(description="Pruebas con el texto guardado (con consentimiento).")
+    labeled: int = Field(description="Pruebas con texto y etiqueta: listas para entrenar.")
 
 
 class ScreeningRow(BaseModel):
@@ -82,6 +90,25 @@ class ScreeningRow(BaseModel):
     risk_level: str
     probability: float
     model_version: str
+    out_of_range_count: int
+    has_transcript: bool
+    label_group: LabelGroup | None
+    participant_ref: str | None
+
+
+class ScreeningDetail(ScreeningRow):
+    transcript: str | None
+    features: dict[str, float]
+    out_of_range_signals: list[str]
+
+
+class LabelRequest(BaseModel):
+    label_group: LabelGroup | None = Field(description="null para quitar la etiqueta.")
+    participant_ref: str | None = Field(
+        default=None,
+        max_length=100,
+        description="Apodo de quien hizo la prueba (ej.: «alvaro»). Evita que sus pruebas queden en entrenamiento y en prueba a la vez.",
+    )
 
 
 class ScreeningPage(BaseModel):

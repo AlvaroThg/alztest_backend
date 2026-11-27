@@ -13,7 +13,8 @@
                      semáforo (app/domain/risk.py) ──► verde / ámbar / rojo
                                        │
                                        ▼
-                         se guarda el resultado (sin el texto)
+                         se guarda el resultado (el texto, solo si la persona aceptó;
+                                                 el audio, nunca)
 
 Esta clase no sabe nada de HTTP ni de SQL: recibe sus herramientas ya
 armadas (inyección de dependencias). Así se puede probar con versiones
@@ -65,6 +66,7 @@ SIGNAL_GROUPS = {
 class Person:
     age: int
     sex: str  # "female" o "male"
+    allow_text_storage: bool = False  # aceptó que se guarde el texto de su descripción
 
 
 @dataclass(frozen=True)
@@ -133,6 +135,11 @@ class ScreeningService:
                 probability=estimate.probability,
                 features=features,
                 model_version=self._model.version,
+                out_of_range_signals=list(estimate.out_of_range),
+                out_of_range_count=len(estimate.out_of_range),
+                text_storage_consent=person.allow_text_storage,
+                # Se guarda lo que dijo la persona (en su idioma), no la traducción.
+                transcript=transcript if person.allow_text_storage else None,
             )
         )
 
@@ -169,7 +176,7 @@ class ScreeningService:
 
 
 def summarize_signal_groups(estimate: RiskEstimate) -> tuple[SignalGroupResult, ...]:
-    """Agrupa las 10 señales en 3 ideas simples para mostrarle a la persona."""
+    """Agrupa las señales en 3 ideas simples para mostrarle a la persona."""
     group_of = {feature.name: feature.group for feature in FEATURES}
     push_towards_risk = {group: 0.0 for group in SIGNAL_GROUPS}
     for item in estimate.contributions:

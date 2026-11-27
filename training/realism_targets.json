@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "about": "Qué tan parecido a DementiaBank debe ser el dataset sintético. Lo usa training/check_realism.py. Cada objetivo dice de dónde sale. Los tamaños de efecto 'd' son (promedio con deterioro - promedio control) / desvío conjunto. Cuando la fuente da una correlación r con el diagnóstico, se convierte con d = 2r / raíz(1 - r²), válido con grupos de tamaño parecido (Fraser 2016: 240 AD y 233 controles).",
+  "reference_population": "DementiaBank, corpus Pitt, lámina Cookie Theft, inglés, transcripción manual (CHAT). Aplicarlo al español es un SUPUESTO: no encontramos tablas equivalentes publicadas en español que se pudieran leer.",
+  "sources": {
+    "fraser2016": "Fraser KC, Meltzer JA, Rudzicz F. Linguistic features identify Alzheimer's disease in narrative speech. J Alzheimers Dis. 2016;49(2):407-422. https://www.cs.toronto.edu/~kfraser/Fraser15-JAD.pdf",
+    "sirts2017": "Sirts K, Piguet O, Johnson M. Idea density for predicting Alzheimer's disease from transcribed speech. CoNLL 2017. Tabla 4. https://arxiv.org/abs/1706.04473",
+    "mueller2018": "Mueller KD, Hermann B, Mecollari J, Turkstra LS. Connected speech and language in mild cognitive impairment and Alzheimer's disease: a review of picture description tasks. J Clin Exp Neuropsychol. 2018;40(9):917-939. Tabla 1. https://pmc.ncbi.nlm.nih.gov/articles/PMC6198327/"
+  },
+  "word_count": {
+    "about": "Palabras por descripción, sin contar muletillas (Fraser 2016 las quitó antes de contar).",
+    "control": {"mean": 114.4, "sd": 59.5},
+    "deterioro": {"mean": 104.3, "sd": 59.0},
+    "tolerance_mean": 12,
+    "tolerance_sd": 15,
+    "source": "fraser2016, sección 'Data' (p. 410): 'AD 104.3 (SD 59.0) words per narrative, controls 114.4 (SD 59.5)'. Sirts 2017, Tabla 4, da 104 (58) y 114 (59)."
+  },
+  "direction_only_band": {
+    "min_abs_d": 0.2,
+    "max_abs_d": 0.9,
+    "source": "Supuesto acotado con fraser2016, Tabla 2: ninguna señal individual supera |r| = 0,41 (d ≈ 0,90), así que un efecto individual mayor no sería realista. El mínimo 0,2 (efecto chico) exige que la dirección se vea."
+  },
+  "features": {
+    "vocabulary_variety": {
+      "evidence": "published_effect",
+      "r": -0.25,
+      "target_d": -0.52,
+      "tolerance": 0.25,
+      "proxy": "Honoré's statistic (diversidad léxica). Nuestra medida es MATTR: mide lo mismo de otra forma.",
+      "source": "fraser2016, Tabla 2"
+    },
+    "content_word_ratio": {
+      "evidence": "published_effect",
+      "r": -0.27,
+      "target_d": -0.56,
+      "tolerance": 0.25,
+      "proxy": "Proporción de sustantivos. Nuestra medida incluye todas las palabras con contenido.",
+      "source": "fraser2016, Tabla 2"
+    },
+    "pronoun_ratio": {
+      "evidence": "published_effect",
+      "r": 0.35,
+      "target_d": 0.75,
+      "tolerance": 0.25,
+      "proxy": "Razón pronombres:sustantivos. Nuestra medida es pronombres sobre total de palabras.",
+      "source": "fraser2016, Tabla 2"
+    },
+    "repetition_ratio": {
+      "evidence": "published_effect",
+      "r": -0.19,
+      "target_d": 0.39,
+      "tolerance": 0.3,
+      "proxy": "Distancia coseno promedio entre enunciados (más baja = más repetición; r negativo = más repetición en AD). Nuestra medida es repetición inmediata de palabras.",
+      "source": "fraser2016, Tabla 2. Dirección confirmada por Nicholas 1985 (mueller2018, Tabla 1: 'AD > NC on ... repetitions')."
+    },
+    "vague_word_ratio": {
+      "evidence": "published_direction",
+      "direction": 1,
+      "source": "mueller2018, Tabla 1: Nicholas 1985 'AD > NC on deictic terms, ... pronouns without antecedents'. Texto de la revisión: más términos indefinidos ('thing', 'stuff') en AD."
+    },
+    "filler_ratio": {
+      "evidence": "published_direction",
+      "direction": 1,
+      "source": "mueller2018, Tabla 1: Sajjadi 2012 'AD > SD = NC in ... hesitation markers'."
+    },
+    "word_finding_per_100_words": {
+      "evidence": "published_direction",
+      "direction": 1,
+      "source": "mueller2018, Tabla 1: Lai 2009 'AD > NC on circumlocutions'; Forbes-McKay 2013 diferencias en 'response to word finding'."
+    },
+    "picture_detail_coverage": {
+      "evidence": "published_direction",
+      "direction": -1,
+      "max_abs_d": null,
+      "source": "mueller2018, Tabla 1: menos unidades de información en AD (Giles 1996, Shimada 1998, de Lira 2014, Lai 2009, entre otros). Sin tope: es la suma de 16 elementos, no una señal individual, así que el tope de 'direction_only_band' no aplica. Su tamaño queda acotado por el chequeo 'per_detail'."
+    },
+    "picture_details_per_100_words": {
+      "evidence": "published_direction",
+      "direction": -1,
+      "max_abs_d": null,
+      "source": "mueller2018, Tabla 1: Shimada 1998 'AD < NC in information units/total words'; Tomoeda 1996 'conciseness (information units/total words)'. Sin tope por la misma razón que 'picture_detail_coverage'."
+    }
+  },
+  "per_detail": {
+    "about": "Correlación entre nombrar cada elemento de la imagen (sí/no) y tener deterioro, promediada entre los 16 elementos.",
+    "target_range_r": [-0.23, -0.14],
+    "source": "Derivado de fraser2016, Tabla 2. Las 8 'Info unit' de la tabla tienen r promedio -0.285 (window -0.32, curtain -0.26, cookie -0.24, sink -0.31, girl -0.30, dish -0.24, stool -0.32, woman -0.29). Pero la tabla solo muestra las señales seleccionadas, que son las más asociadas; la más débil de toda la tabla tiene |r| = 0.18. SUPUESTO: la selección fue por correlación con el diagnóstico, así que las unidades que no aparecen tienen |r| < 0.18. Promediando 8 elementos a -0.285 con 8 elementos entre 0 y -0.18 se obtiene un rango de -0.14 a -0.23."
+  }
+}
