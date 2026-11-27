@@ -1,51 +1,43 @@
-# DetectAI Backend
+# alztest_backend
 
-Backend Python para cargar el modelo de deteccion de demencia basado en habla y exponer predicciones via API.
+API de **alztest**: cribado temprano por el lenguaje. La persona describe una imagen durante 90 segundos y la API devuelve un semáforo. **No es un diagnóstico.**
 
-## Estructura
+Hecha con FastAPI, PostgreSQL y un modelo propio de regresión logística guardado como JSON legible.
 
-- `app/main.py`: API FastAPI.
-- `app/config`: configuracion de entorno.
-- `app/models`: carga del modelo entrenado (`detect_ai_model.pkl`).
-- `app/schemas`: contratos de entrada y salida.
-- `app/services`: logica de prediccion.
-- `app/db`: modelos de base de datos, sesion e inicializacion.
-- `app/auth`: autenticacion JWT para endpoints admin.
-- `app/api`: rutas administrativas protegidas.
-- `scripts/test_prediction.py`: prueba manual con el paciente de ejemplo.
-- `models/`: carpeta esperada para `detect_ai_model.pkl`.
-
-## Endpoints
-
-- `GET /health`: confirma que la API esta levantada.
-- `GET /model/status`: muestra si el archivo configurado en `MODEL_PATH` existe.
-- `POST /predict`: recibe los 6 features del paciente y devuelve diagnostico y probabilidad.
-- `POST /auth/login`: autenticacion de administrador (devuelve JWT).
-- `GET /auth/me`: informacion del administrador autenticado.
-
-### Endpoints Admin (requieren JWT)
-
-- `GET /admin/stats/predictions`: estadisticas de predicciones.
-- `GET /admin/stats/overview`: resumen general del sistema.
-- `GET /admin/stats/model-info`: metadatos del modelo cargado.
-- `GET /admin/predictions`: listado paginado de predicciones.
-
-## Uso con Docker
-
-Coloca el pipeline entrenado en:
-
+## Levantarla en tu computadora
 ```bash
-cogniscan_backend/models/detect_ai_model.pkl
+cp .env.example .env          # completá SECRET_KEY, ADMIN_PASSWORD y SPEECH_TO_TEXT_API_KEY
+docker compose up --build     # API en http://localhost:8988  ·  documentación en /docs
 ```
 
-Levantar servicios:
+## Rutas
+| Ruta | Para qué |
+|---|---|
+| `GET /health` | Saber si la API está viva y qué modelo cargó |
+| `POST /screenings/audio` | Prueba por voz (`audio_base64`, `audio_format`, `age`, `sex`) |
+| `POST /screenings/text` | Prueba escrita (`text`, `age`, `sex`) |
+| `POST /auth/login` | Entrar al panel (devuelve un token) |
+| `GET /admin/summary` · `/admin/screenings` · `/admin/model` | Panel (requiere token) |
 
-```bash
-docker compose up --build
+## Carpetas
+```
+app/          la API (ver docs/COMO-FUNCIONA.md)
+training/     generar el dataset, convertir DementiaBank y entrenar
+data/         dataset sintético + su ficha (DATASHEET.md)
+models/       modelo entrenado (JSON) + su ficha (MODEL_CARD.md)
+tests/        pruebas automáticas (pytest)
+docs/         cómo funciona, claves de API y despliegue en Dokploy
 ```
 
-Ejecutar el caso de prueba:
-
+## Reentrenar el modelo
 ```bash
-docker compose --profile test run --rm backend-test
+pip install -r training/requirements.txt
+python -m training.generate_synthetic_dataset   # opcional: regenera data/alztest_synthetic_es_v1.csv
+python -m training.train_model                  # escribe models/alztest_model.json
 ```
+
+## Documentos
+- [Cómo funciona](docs/COMO-FUNCIONA.md)
+- [Qué clave de API usar](docs/API-KEYS.md)
+- [Despliegue en Dokploy](docs/DOKPLOY.md)
+- [Ficha del modelo](models/MODEL_CARD.md) · [Ficha del dataset](data/DATASHEET.md)

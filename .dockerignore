@@ -1,8 +1,10 @@
+.env
+.venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.venv/
-venv/
-.env
-models/*.pkl
-models/*.joblib
+.git/
+tests/
+training/
+data/
+docs/

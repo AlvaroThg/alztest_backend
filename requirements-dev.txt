@@ -1,0 +1,5 @@
+# Para correr las pruebas en tu computadora: pip install -r requirements-dev.txt
+-r requirements.txt
+-r training/requirements.txt
+pytest==8.3.4
+aiosqlite==0.20.0

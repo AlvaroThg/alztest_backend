@@ -1,47 +1,34 @@
+# Para correr alztest en tu computadora:  docker compose up --build
+# Para producción ver docs/DOKPLOY.md.
+name: alztest
+
 services:
-  backend:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: detectai_backend
+  api:
+    build: .
+    env_file: .env
     environment:
-      MODEL_PATH: /app/models/detect_ai_model.pkl
-      SEMANTIC_MODEL_PATH: /app/models/detect_ai_text_model.pkl
-      DATABASE_URL: postgresql+asyncpg://cogniscan:cogniscan@db:5432/cogniscan
-      SECRET_KEY: ${SECRET_KEY:-09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7}
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
-      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-480}
-      OPENAI_API_KEY: ${OPENAI_API_KEY}
-      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://openrouter.ai/api/v1}
-      OPENAI_MODEL: ${OPENAI_MODEL:-openai/whisper-large-v3-turbo}
-      TRANSLATION_MODEL: ${TRANSLATION_MODEL:-openai/gpt-4o-mini}
+      DATABASE_URL: postgresql+asyncpg://alztest:alztest@db:5432/alztest
     ports:
       - "8988:8000"
-    volumes:
-      - ./app:/app/app:ro
-      - ./scripts:/app/scripts:ro
-      - ./models:/app/models:ro
     depends_on:
       db:
         condition: service_healthy
+    restart: unless-stopped
 
   db:
     image: postgres:16-alpine
-    container_name: cogniscan_db
     environment:
-      POSTGRES_USER: cogniscan
-      POSTGRES_PASSWORD: cogniscan
-      POSTGRES_DB: cogniscan
-    ports:
-      - "5433:5432"
+      POSTGRES_USER: alztest
+      POSTGRES_PASSWORD: alztest
+      POSTGRES_DB: alztest
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - alztest_postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U cogniscan -d cogniscan"]
+      test: ["CMD-SHELL", "pg_isready -U alztest -d alztest"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+    restart: unless-stopped
 
 volumes:
-  postgres_data:
+  alztest_postgres:

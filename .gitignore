@@ -2,9 +2,10 @@
 .venv/
 __pycache__/
 *.pyc
-*.pyo
 .pytest_cache/
 *.egg-info/
 dist/
 build/
-.eggs/
+# Datos clínicos reales: nunca al repositorio (licencia de TalkBank).
+data/dementiabank*.csv
+data/raw/
